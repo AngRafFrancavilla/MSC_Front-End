@@ -1,0 +1,25 @@
+<div class="container">
+  <h1>Catalogo Film</h1>
+
+  <div *ngIf="loading" class="loading">
+    Caricamento in corso...
+  </div>
+
+  <div *ngIf="error" class="error">
+    {{ error }}
+  </div>
+
+<div *ngIf="!loading && !error" class="titles-grid">
+  <div *ngFor="let title of titles" class="title-card">
+    <h3>{{ title.name }}</h3>
+    <p *ngIf="title.releaseDate"><strong>Anno:</strong> {{ title.releaseDate }}</p>
+    <p *ngIf="title.genre"><strong>Genere:</strong> {{ title.genre }}</p>
+    <p *ngIf="title.id"><strong>ID:</strong> {{ title.id }}</p>
+  </div>
+</div>
+
+
+  <div *ngIf="!loading && !error && titles.length === 0" class="no-data">
+    Nessun film disponibile
+  </div>
+</div>
