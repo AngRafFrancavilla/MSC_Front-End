@@ -2,17 +2,24 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RatingService, Rating } from '../../services/rating.service';
 import { TitleService, Title } from '../../services/title.service';
-import { HttpClient, HttpClientModule } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
+
+//  interfaccia forte e tipizzata correttamente
+interface RatingView extends Rating {
+  titleName?: string;
+  reviews?: string[];
+}
 
 @Component({
   selector: 'app-ratings',
   standalone: true,
-  imports: [CommonModule, HttpClientModule],
+  imports: [CommonModule], 
   templateUrl: './ratings.component.html',
   styleUrls: ['./ratings.component.css']
 })
 export class RatingsComponent implements OnInit {
-  ratings: (Rating & { titleName?: string; reviews?: string[] })[] = [];
+
+  ratings: RatingView[] = [];
   loading = true;
   error: string | null = null;
 
@@ -29,59 +36,47 @@ export class RatingsComponent implements OnInit {
   loadRatings(): void {
     this.ratingService.getRatings().subscribe({
       next: (ratingsData) => {
-        console.log('📊 Ratings ricevuti:', ratingsData);
-        
+
         this.titleService.getTitles().subscribe({
           next: (titlesData) => {
-            console.log('🎬 Titles ricevuti:', titlesData);
-            
+
+            //  mappa ID → Title
             const titleMap = new Map<number, Title>();
-            titlesData.forEach((t: Title) => {
-              console.log(`Mapping: ID=${t.id}, Name=${t.name}`);
-              titleMap.set(t.id, t);
-            });
+            titlesData.forEach((t: Title) => titleMap.set(Number(t.id), t));
 
-            console.log('🗺️ TitleMap completa:', titleMap);
-
+            // collega titolo + prepara array per commenti
             this.ratings = ratingsData.map(r => {
-              //converti titleId da stringa a numero
-              const titleIdNum = Number(r.titleId);
-              const matchedTitle = titleMap.get(titleIdNum);
-              console.log(`Cerco titleId=${r.titleId} (convertito in ${titleIdNum}), trovato:`, matchedTitle);
-              
+              const idNum = Number(r.titleId);
               return {
                 ...r,
-                titleName: matchedTitle?.name || 'Titolo sconosciuto',
+                titleName: titleMap.get(idNum)?.name || 'Titolo sconosciuto',
                 reviews: []
               };
             });
 
-            console.log('✅ Ratings finali:', this.ratings);
-
-            // carica commenti per ciascun titolo
+            // carica commenti per ciascun film
             this.ratings.forEach(r => {
-              this.http.get<any[]>(`http://localhost:8080/api/reviews/public/title/${r.titleId}`)
+              this.http
+                .get<any[]>(`http://localhost:8080/api/reviews/public/title/${r.titleId}`)
                 .subscribe({
-                  next: (reviews: any[]) => {
-                    r.reviews = reviews.map((rv: any) => rv.content);
-                  },
-                  error: (err: any) => {
-                    console.error(`Errore caricamento recensioni per titolo ${r.titleId}`, err);
+                  next: (reviews) => {
+                    r.reviews = reviews.map(rv => rv.content);
                   }
                 });
             });
 
             this.loading = false;
           },
-          error: (err: any) => {
-            console.error('Errore nel caricamento dei titoli:', err);
+
+          error: () => {
             this.error = 'Errore nel caricamento dei titoli';
             this.loading = false;
           }
         });
+
       },
-      error: (err: any) => {
-        console.error('Errore nel caricamento delle valutazioni:', err);
+
+      error: () => {
         this.error = 'Errore nel caricamento delle valutazioni';
         this.loading = false;
       }

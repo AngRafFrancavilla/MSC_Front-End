@@ -13,7 +13,7 @@
   <h3>{{ r.titleName }}</h3>
   <p>ID Titolo: {{ r.titleId }}</p>
   <p>Media: ⭐ {{ r.averageRating }}</p>
-  <p>Numero recensioni: {{ r.count }}</p>
+  <p>Numero recensioni: {{ r['count'] }}</p>
 
   <div *ngIf="r.reviews?.length">
     <h4>Commenti:</h4>
